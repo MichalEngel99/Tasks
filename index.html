@@ -115,6 +115,25 @@ details li{display:flex;justify-content:space-between;align-items:center;list-st
 .cc .unit{width:96px;flex:none}.cc .unit.w{width:124px}
 .mini{width:30px;height:30px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:1.2rem;line-height:1;cursor:pointer;flex:none}
 .addrow{display:flex;align-items:center;gap:8px;color:var(--dark);font-size:.9rem;margin:6px 0}
+.t.grp{display:block}
+.gh{font-weight:700;color:var(--dark);margin-bottom:6px}
+.sub{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:12px;max-height:150px;overflow:hidden;transition:opacity .45s,transform .45s,max-height .45s}
+.sub+.sub{margin-top:4px}
+.sub input{width:22px;height:22px;accent-color:var(--cherry);flex:none;margin-top:2px}
+.sub>div{flex:1;min-width:0}.sub b{font-weight:500;display:block;overflow-wrap:anywhere}
+.sub .tm{align-self:center}
+.sub.hot{background:var(--red);color:#fff}.sub.hot small{color:#E8C9D1}.sub.hot .tm{background:rgba(255,255,255,.2);color:#fff}
+.sub.gone{opacity:0;transform:translateX(-30px);max-height:0;padding-block:0;margin:0}
+.subl{margin:6px 0 2px;padding:0 16px 0 0;list-style:circle}
+ul.bl .subl li{border-bottom:0;padding:3px 0;display:list-item}
+.sbtn{border:1px dashed var(--dusty);background:none;color:var(--dark);border-radius:10px;font:inherit;font-size:.75rem;padding:2px 10px;cursor:pointer;margin-top:4px;transition:transform .2s,background .2s}
+@media (hover:hover){.sbtn:hover{background:rgba(217,180,180,.3);transform:scale(1.05)}}
+.pgh{font-weight:700;color:var(--dark);font-size:.9rem;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sub{transition:none}}
+@keyframes shk{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+dialog.shake{animation:shk .45s ease}
+.bad{border-color:var(--red)!important;box-shadow:0 0 0 2px rgba(122,31,61,.25)}
+.pick.pgh{font-weight:700;color:var(--dark);margin-top:6px}
 </style>
 </head>
 <body>
@@ -128,6 +147,7 @@ details li{display:flex;justify-content:space-between;align-items:center;list-st
 <label for="nd">תאריך יעד (אופציונלי)</label><input type="date" id="nd">
 <label for="nm">סדר גודל זמן</label><div class="unit"><input type="number" id="nm" min="1" max="999" inputmode="numeric" placeholder="אופציונלי"><span>דק'</span></div>
 <label for="ndesc">תיאור (אופציונלי)</label><textarea id="ndesc" rows="2"></textarea>
+<small id="subhint" style="display:none"></small>
 <div class="btns"><button class="nob" id="cancel">ביטול</button><button class="okb" id="add">הוספה</button></div></dialog>
 <dialog id="cdlg"><b id="cdt">קורס חדש</b>
 <label for="cn">שם הקורס</label><input type="text" id="cn" maxlength="40">
@@ -158,8 +178,9 @@ const FIREBASE_CONFIG = {
 };
 // ===================================================================================================
 
+window.addEventListener("error", e => { const el = document.getElementById("sync"); if (el) el.textContent = "שגיאה: " + (e.message || ""); });
 let S = { cats: ["כללי"], tasks: [], courses: [] };
-let editId = null, page = "tasks";
+let editId = null, page = "tasks", subCtx = null;
 let tab = "day", picking = false, editing = false, ref = null;
 const $ = id => document.getElementById(id);
 const BOW = '<span class="bow" aria-hidden="true"><svg viewBox="0 0 60 34"><defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="59" y2="0"><stop offset="0" stop-color="#E27F8B"/><stop offset=".55" stop-color="#EFA3A6"/><stop offset="1" stop-color="#F7C9C0"/></linearGradient></defs><g fill="none" stroke="url(#bg)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 12C22 7 12 3 7 7c-5 5-1 13 6 13 7 0 13-5 17-8z"/><path d="M30 12C36 6 46 2 53 5c6 4 2 11-6 12-7 1-13-2-17-5z"/><path d="M30 12C29 20 24 27 14 31.500"/><path d="M30 12C33 20 40 24 48 22c4-1 8-3 11-2"/></g><circle cx="30" cy="12" r="2.300" fill="#E27F8B"/></svg></span>';
@@ -188,7 +209,10 @@ ensure();
 function saveLocal() { try { localStorage.setItem("tasks-state", JSON.stringify(S)); } catch (e) {} }
 function save() {
   saveLocal();
-  if (ref && cloudReady) ref.set(S).then(() => $("sync").textContent = "נשמר בענן ☁️").catch(() => $("sync").textContent = "שגיאת סנכרון – נשמר מקומית");
+  if (ref && cloudReady) {
+    let data; try { data = JSON.parse(JSON.stringify(S)); } catch (e) { return; } // Firestore לא מקבל undefined
+    ref.set(data).then(() => $("sync").textContent = "נשמר בענן ☁️").catch(err => $("sync").textContent = "שגיאת סנכרון (" + (err && err.code || "?") + ") – נשמר מקומית");
+  }
 }
 if (FIREBASE_CONFIG.projectId && window.firebase) {
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -279,7 +303,7 @@ const renderDraft = () => { $("ccomps").innerHTML = draft.map(compRow).join("");
 function readDraft() {
   draft = [...document.querySelectorAll("#ccomps .cc")].map(el => {
     const base = draft.find(x => x.id === el.dataset.comp), nm = el.querySelector(".cnm"), ct = el.querySelector(".ccnt"), sh = el.querySelector(".csh");
-    return { ...base, name: nm ? nm.value : base.name, w: clamp(el.querySelector(".cw").value), n: ct ? Math.max(0, parseInt(ct.value) || 0) : base.n, shield: sh ? sh.checked : false };
+    return { ...base, name: nm ? nm.value : base.name, w: clamp(el.querySelector(".cw").value), n: ct ? Math.max(0, parseInt(ct.value) || 0) : (base.n || 0), shield: sh ? sh.checked : false };
   });
 }
 function openCourse(id) {
@@ -329,8 +353,54 @@ const pool = () => tab === "all" ? open() : tab === "week" ? open() : open().fil
 function fmtDue(d) { const [y, m, dd] = d.split("-"); return `${dd}/${m}/${y}`; }
 function isHot(t) { if (!t.due) return false; const diff = (new Date(t.due + "T00:00:00") - todayStart()) / 864e5; return diff < 2; }
 
+const hasSubs = t => t.subs && t.subs.length > 0;
+function entries(key) {
+  const out = [];
+  open().forEach(t => {
+    if (hasSubs(t)) { const ss = t.subs.filter(s => !s.done && s[key]); if (ss.length) out.push({ isGroup: true, id: t.id, title: t.title, cat: t.cat, subs: ss, dailyAt: Math.min(...ss.map(s => s.dailyAt || 0)) }); }
+    else if (t[key]) out.push(t);
+  });
+  return out;
+}
+function pickPool(key) {
+  return open().map(t => {
+    if (hasSubs(t)) { const ss = t.subs.filter(s => !s.done && (key === "weekly" || s.weekly)); return ss.length ? { t, subs: ss } : null; }
+    return (key === "weekly" || t.weekly) ? { t } : null;
+  }).filter(Boolean);
+}
+function subLine(t, s) {
+  return `<div class="sub ${isHot(s) ? "hot" : ""}"><input type="checkbox" data-done="${t.id}|${s.id}" aria-label="סימון כבוצע"><div><b>${esc(s.title)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ""}${s.due ? `<small class="d">📅 ${fmtDue(s.due)}</small>` : ""}</div>${s.mins ? `<span class="tm">${s.mins} דק'</span>` : ""}</div>`;
+}
+const groupRow = t => `<div class="t grp" data-id="${t.id}">${BOW}<div class="gh">${esc(t.title)}</div>${t.subs.map(s => subLine(t, s)).join("")}</div>`;
+function subsBlock(t) {
+  const ss = (t.subs || []).filter(s => !s.done);
+  return (ss.length ? `<ul class="subl">${ss.map(s => `<li><div class="li ${isHot(s) ? "hot" : ""} ${s.mins ? "hasm" : ""}"><div class="mn"><b>${esc(s.title)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ""}${s.due ? `<small class="d">📅 ${fmtDue(s.due)}</small>` : ""}</div>${tmBadge(s)}<span class="act"><button class="x" data-esub="${t.id}|${s.id}" aria-label="עריכה">✎</button><button class="x" data-dsub="${t.id}|${s.id}" aria-label="מחיקה">✕</button></span></div></li>`).join("")}</ul>` : "") + `<button class="sbtn" data-addsub="${t.id}">+ תת משימה</button>`;
+}
+function dailyItems() {
+  const out = [];
+  open().forEach(t => {
+    if (hasSubs(t)) t.subs.filter(x => !x.done && x.daily).forEach(x => out.push({ title: t.title + " – " + x.title }));
+    else if (t.daily) out.push({ title: t.title });
+  });
+  return out;
+}
+function shake(ids) {
+  const d = $("dlg");
+  d.animate([{ transform: "translateX(0)" }, { transform: "translateX(-9px)" }, { transform: "translateX(9px)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 420, easing: "ease-in-out" });
+  (ids || []).forEach(id => { $(id).classList.add("bad"); setTimeout(() => $(id).classList.remove("bad"), 900); });
+  try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+}
+function showCat(v) {
+  $("subhint").style.display = "none"; $("nc").style.display = v ? "" : "none"; document.querySelector('label[for="nc"]').style.display = v ? "" : "none"; }
+function fillSubDlg(p, sub) {
+  showCat(false); editId = null;
+  $("nt").value = sub ? sub.title : p.title; $("nd").value = sub ? sub.due || "" : (p.due || ""); $("ndesc").value = sub ? sub.desc || "" : (p.desc || ""); $("nm").value = sub && sub.mins ? sub.mins : "";
+  if (!sub) { $("subhint").textContent = "השם, התיאור והתאריך עוברים בירושה ממשימת האם. שני את השם (ואת התיאור, אם יש) כדי להוסיף תת משימה."; $("subhint").style.display = ""; }
+  $("dtitle").textContent = (sub ? "עריכת תת משימה" : "תת משימה") + " – " + p.title; $("add").textContent = sub ? "שמירה" : "הוספה"; $("dlg").showModal(); if (!sub) $("nt").select();
+}
 const tmBadge = t => t.mins ? `<span class="tm">${t.mins} דק'</span>` : "";
 function row(t, withDel) {
+  if (t.isGroup) return groupRow(t);
   return `<div class="t ${isHot(t) ? "hot" : ""} ${t.mins ? "hasm" : ""}" data-id="${t.id}">${BOW}
     <div class="main"><input type="checkbox" data-done="${t.id}" aria-label="סימון כבוצע">
     <div><b>${esc(t.title)}</b>${t.desc ? `<small>${esc(t.desc)}</small>` : ""}${t.due ? `<small>📅 ${fmtDue(t.due)}</small>` : ""}</div></div>${tmBadge(t)}
@@ -359,39 +429,47 @@ function renderAll() {
   if (!list.length) return `<div class="empty">אין משימות עדיין – לחצו על + להוספה 🌷</div>`;
   const names = [...S.cats, ...new Set(list.map(t => t.cat).filter(c => !S.cats.includes(c)))];
   let h = "";
-  names.forEach(c => { const l = list.filter(t => t.cat === c).sort(byTitle); if (l.length) h += `<div class="cat">${esc(c)}</div><div class="box bw">${BOW}<ul class="bl">` + l.map(t => `<li><div class="li ${isHot(t) ? "hot" : ""} ${t.mins ? "hasm" : ""}"><div class="mn"><b>${esc(t.title)}</b>${t.desc ? `<small>${esc(t.desc)}</small>` : ""}${t.due ? `<small class="d">📅 ${fmtDue(t.due)}</small>` : ""}</div>${tmBadge(t)}<span class="act"><button class="x" data-edit="${t.id}" aria-label="עריכה">✎</button><button class="x" data-del="${t.id}" aria-label="מחיקה">✕</button></span></div></li>`).join("") + `</ul></div>`; });
+  names.forEach(c => { const l = list.filter(t => t.cat === c).sort(byTitle); if (l.length) h += `<div class="cat">${esc(c)}</div><div class="box bw">${BOW}<ul class="bl">` + l.map(t => `<li><div class="li ${isHot(t) ? "hot" : ""} ${t.mins ? "hasm" : ""}"><div class="mn"><b>${esc(t.title)}</b>${t.desc ? `<small>${esc(t.desc)}</small>` : ""}${t.due ? `<small class="d">📅 ${fmtDue(t.due)}</small>` : ""}</div>${tmBadge(t)}<span class="act"><button class="x" data-edit="${t.id}" aria-label="עריכה">✎</button><button class="x" data-del="${t.id}" aria-label="מחיקה">✕</button></span></div>${subsBlock(t)}</li>`).join("") + `</ul></div>`; });
   return h;
 }
-function picker(source, key, label) {
-  const all = source();
+function picker(key, label) {
+  const pool = pickPool(key);
   let h = `<button class="btn ghost" id="togglePick">${picking ? "סיום בחירה" : label}</button>`;
   if (picking) {
     h += `<div class="box" style="margin-top:12px">`;
-    if (!all.length) h += `<div class="empty">${tab === "day" ? "אין משימות שבועיות" : "אין משימות"} 🫧</div>`;
-    const names = [...S.cats, ...new Set(all.map(t => t.cat).filter(c => !S.cats.includes(c)))];
-    names.forEach(c => { const l = all.filter(t => t.cat === c).sort(byTitle); if (l.length) h += `<div class="cat" style="margin:10px 2px 2px">${esc(c)}</div>` + l.map(t => { const u = urgency(t, key); return `<label class="pick"><input type="checkbox" data-pick="${t.id}" ${t[key] ? "checked" : ""}><span${u ? ` style="${u.style}"` : ""}>${esc(t.title)}</span>${u ? `<small style="display:inline;margin:0 4px;${u.style}">(${u.txt})</small>` : ""}${t.mins ? `<small style="display:inline;margin:0 4px">· ${t.mins} דק'</small>` : ""}</label>`; }).join(""); });
+    if (!pool.length) h += `<div class="empty">${key === "daily" ? "אין משימות שבועיות" : "אין משימות"} 🫧</div>`;
+    const lab = (id, o, ind) => { const u = urgency(o, key); return `<label class="pick"${ind ? ' style="padding-inline-start:22px"' : ""}><input type="checkbox" data-pick="${id}" ${o[key] ? "checked" : ""}><span${u ? ` style="${u.style}"` : ""}>${esc(o.title)}</span>${u ? `<small style="display:inline;margin:0 4px;${u.style}">(${u.txt})</small>` : ""}${o.mins ? `<small style="display:inline;margin:0 4px">· ${o.mins} דק'</small>` : ""}</label>`; };
+    const cats = [...S.cats, ...new Set(pool.map(p => p.t.cat).filter(c => !S.cats.includes(c)))];
+    cats.forEach(c => {
+      const l = pool.filter(p => p.t.cat === c).sort((a, b) => byTitle(a.t, b.t));
+      if (!l.length) return;
+      h += `<div class="cat" style="margin:10px 2px 2px">${esc(c)}</div>`;
+      l.forEach(p => { h += p.subs ? `<label class="pick pgh"><input type="checkbox" data-pickp="${p.t.id}" ${p.subs.some(x => x[key]) ? "checked" : ""}>${esc(p.t.title)}</label>` + p.subs.map(s => lab(p.t.id + "|" + s.id, s, true)).join("") : lab(p.t.id, p.t, false); });
+    });
     h += `</div>`;
   }
   return h;
 }
 function renderWeek() {
-  const list = open().filter(t => t.weekly);
+  const ent = entries("weekly");
+  const list = ent;
   const ws = weekStart().getTime();
   const done = S.tasks.filter(t => t.done && t.doneAt >= ws);
   const msgs = ["כל הכבוד לך! 🌟", "וואו, איזה קצב! 💪", "את מדהימה, ממשיכה ככה! 🎉", "כל משימה היא צעד קדימה ✨"];
   const good = done.length ? `<div class="sum ok"><h3>${msgs[done.length % msgs.length]} סיימת השבוע ${done.length}</h3><ul>${done.map(t => `<li>${esc(t.title)}</li>`).join("")}</ul></div>` : `<div class="sum ok"><h3>שבוע חדש, התחלה חדשה 🌱</h3>עוד לא סומנו משימות – הצעד הראשון הכי קל.</div>`;
   const left = list.length ? `<div class="sum left"><h3>נותרו להשבוע: ${list.length}</h3><ul>${list.map(t => `<li>${esc(t.title)}</li>`).join("")}</ul></div>` : "";
-  return picker(open, "weekly", "בחירת משימות לשבוע") + (picking ? "" : (list.length ? grouped(list, false) : `<div class="empty">${open().length ? "לא נבחרו משימות לשבוע" : "אין משימות"} 🫧</div>`)) + good + left;
+  return picker("weekly", "בחירת משימות לשבוע") + (picking ? "" : (ent.length ? grouped(ent, false) : `<div class="empty">${open().length ? "לא נבחרו משימות לשבוע" : "אין משימות"} 🫧</div>`)) + good + left;
 }
 function renderDay() {
-  const list = open().filter(t => t.daily).sort((a, b) => a.dailyAt - b.dailyAt);
+  const list = dailyItems();
+  const ent = entries("daily").sort((a, b) => a.dailyAt - b.dailyAt);
   const ds = todayStart().getTime();
-  const done = S.tasks.filter(t => t.done && t.doneAt >= ds);
+  const done = [...S.tasks.filter(t => t.done && t.doneAt >= ds && !hasSubs(t)).map(t => ({ title: t.title })), ...S.tasks.flatMap(t => (t.subs || []).filter(x => x.done && x.doneAt >= ds).map(x => ({ title: t.title + " – " + x.title })))];
   const msgs = ["כל הכבוד לך! 🌟", "איזה יום פרודוקטיבי! 💪", "את מדהימה, ממשיכה ככה! 🎉", "כל משימה היא צעד קדימה ✨"];
   const good = done.length ? `<div class="sum ok"><h3>${msgs[done.length % msgs.length]} סיימת היום ${done.length}</h3><ul>${done.map(t => `<li>${esc(t.title)}</li>`).join("")}</ul></div>` : `<div class="sum ok"><h3>יום חדש, התחלה חדשה 🌱</h3>עוד לא סימנת משימות היום – הצעד הראשון הכי קל.</div>`;
   const left = list.length ? `<div class="sum left"><h3>נותרו להיום: ${list.length}</h3><ul>${list.map(t => `<li>${esc(t.title)}</li>`).join("")}</ul></div>` : "";
-  const body = picking ? "" : (list.length ? list.map(t => row(t, false)).join("") : `<div class="empty">${open().some(t => t.weekly) ? "לא נבחרו משימות להיום ☀️" : "אין משימות שבועיות 🫧"}</div>`);
-  return picker(() => open().filter(t => t.weekly), "daily", "בחירת משימות להיום") + body + good + left;
+  const body = picking ? "" : (ent.length ? ent.map(t => row(t, false)).join("") : `<div class="empty">${pickPool("daily").length ? "לא נבחרו משימות להיום ☀️" : "אין משימות שבועיות 🫧"}</div>`);
+  return picker("daily", "בחירת משימות להיום") + body + good + left;
 }
 function render() {
   S.cats.sort(heSort);
@@ -406,7 +484,7 @@ function render() {
     return;
   }
   const o = open();
-  const T = [["all", "כלליות", o.length], ["week", "שבועיות", o.filter(t => t.weekly).length], ["day", "יומיות", o.filter(t => t.daily).length]];
+  const T = [["all", "כלליות", o.length], ["week", "שבועיות", entries("weekly").length], ["day", "יומיות", dailyItems().length]];
   $("tabs").innerHTML = T.map(([k, n, c]) => `<button class="tab ${tab === k ? "on" : ""}" data-tab="${k}"><b>${c}</b>${n}</button>`).join("");
   $("view").innerHTML = tab === "all" ? renderAll() : tab === "week" ? renderWeek() : renderDay();
 }
@@ -429,10 +507,16 @@ document.addEventListener("click", e => {
   else if (g.id === "ccancel") $("cdlg").close();
   else if (g.id === "gsave") saveGrade();
   else if (g.id === "gcancel") $("gdlg").close();
-  else if (g.id === "plus") { editId = null; $("dtitle").textContent = tab === "day" ? "משימה חדשה להיום" : tab === "week" ? "משימה חדשה לשבוע" : "משימה חדשה"; $("add").textContent = "הוספה"; S.cats.sort(heSort); $("nc").innerHTML = S.cats.map(c => `<option>${esc(c)}</option>`).join(""); $("nt").value = $("nd").value = $("ndesc").value = $("nm").value = ""; $("dlg").showModal(); }
+  else if (g.id === "plus") { editId = null; subCtx = null; showCat(true); $("dtitle").textContent = tab === "day" ? "משימה חדשה להיום" : tab === "week" ? "משימה חדשה לשבוע" : "משימה חדשה"; $("add").textContent = "הוספה"; S.cats.sort(heSort); $("nc").innerHTML = S.cats.map(c => `<option>${esc(c)}</option>`).join(""); $("nt").value = $("nd").value = $("ndesc").value = $("nm").value = ""; $("dlg").showModal(); }
+  else if (g.dataset.addsub) { const p = S.tasks.find(x => x.id === g.dataset.addsub); if (p) { subCtx = { pid: p.id }; fillSubDlg(p, null); } }
+  else if (g.dataset.esub) { const [pid, sid] = g.dataset.esub.split("|"); const p = S.tasks.find(x => x.id === pid), sb = p && (p.subs || []).find(x => x.id === sid); if (sb) { subCtx = { pid, sid }; fillSubDlg(p, sb); } }
+  else if (g.dataset.dsub) {
+    const [pid, sid] = g.dataset.dsub.split("|"); const p = S.tasks.find(x => x.id === pid);
+    if (p && confirm("למחוק את תת המשימה?")) { p.subs = p.subs.filter(x => x.id !== sid); if (p.subs.length && p.subs.every(x => x.done)) { p.done = true; p.doneAt = Date.now(); p.weekly = p.daily = false; } save(); render(); }
+  }
   else if (g.dataset.edit) {
     const t = S.tasks.find(x => x.id === g.dataset.edit); if (!t) return;
-    editId = t.id; S.cats.sort(heSort);
+    editId = t.id; subCtx = null; showCat(true); S.cats.sort(heSort);
     const cats = S.cats.includes(t.cat) ? S.cats : [...S.cats, t.cat];
     $("nc").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("");
     $("nt").value = t.title; $("nc").value = t.cat; $("nd").value = t.due || ""; $("ndesc").value = t.desc || ""; $("nm").value = t.mins || "";
@@ -441,7 +525,25 @@ document.addEventListener("click", e => {
   else if (g.id === "cancel") $("dlg").close();
   else if (g.id === "add") {
     const title = $("nt").value.trim(); if (!title) { $("nt").focus(); return; }
+    if (subCtx && !subCtx.sid) {
+      const p0 = S.tasks.find(x => x.id === subCtx.pid);
+      if (p0) {
+        const sameName = title === (p0.title || "").trim();
+        const sameDesc = !!p0.desc && ($("ndesc").value.trim() || p0.desc) === p0.desc;
+        if (sameName || sameDesc) { shake([sameName ? "nt" : null, sameDesc ? "ndesc" : null].filter(Boolean)); return; }
+      }
+    }
     $("dlg").close();
+    if (subCtx) {
+      const p = S.tasks.find(x => x.id === subCtx.pid);
+      if (p) {
+        p.subs = p.subs || [];
+        const vals = { title, due: $("nd").value || p.due || "", desc: $("ndesc").value.trim() || p.desc || "", mins: parseInt($("nm").value) || 0 };
+        if (subCtx.sid) Object.assign(p.subs.find(x => x.id === subCtx.sid) || {}, vals);
+        else { p.subs.push({ id: "s" + Date.now() + Math.floor(Math.random() * 99), ...vals, done: false, weekly: false, daily: false, dailyAt: 0 }); p.weekly = p.daily = false; }
+      }
+      subCtx = null; save(); render(); return;
+    }
     if (editId) {
       const t = S.tasks.find(x => x.id === editId);
       if (t) { t.title = title; t.cat = $("nc").value; t.due = $("nd").value || ""; t.desc = $("ndesc").value.trim(); t.mins = parseInt($("nm").value) || 0; }
@@ -461,10 +563,25 @@ document.addEventListener("change", e => {
   if (g.id === "gc") { fillTypes(); return; }
   if (g.id === "gt") { toggleG(); return; }
   if (g.dataset.done) {
-    const el = g.closest(".t"); el.classList.add("gone");
-    setTimeout(() => { const t = S.tasks.find(x => x.id === g.dataset.done); if (t) { t.done = true; t.doneAt = Date.now(); t.weekly = t.daily = false; } save(); render(); }, 460);
+    const el = g.closest(".sub") || g.closest(".t"); el.classList.add("gone");
+    setTimeout(() => {
+      const [pid, sid] = g.dataset.done.split("|"); const t = S.tasks.find(x => x.id === pid);
+      if (t) {
+        if (sid) {
+          const sb = (t.subs || []).find(x => x.id === sid); if (sb) { sb.done = true; sb.doneAt = Date.now(); sb.weekly = sb.daily = false; }
+          if ((t.subs || []).every(x => x.done)) { t.done = true; t.doneAt = Date.now(); t.weekly = t.daily = false; }
+        } else { t.done = true; t.doneAt = Date.now(); t.weekly = t.daily = false; }
+      }
+      save(); render();
+    }, 460);
+  } else if (g.dataset.pickp) {
+    const p = S.tasks.find(x => x.id === g.dataset.pickp); if (!p) return; const key = tab === "week" ? "weekly" : "daily";
+    (p.subs || []).filter(x => !x.done && (key === "weekly" || x.weekly)).forEach(x => { x[key] = g.checked; if (key === "daily" && g.checked) x.dailyAt = Date.now(); if (key === "weekly" && !g.checked) x.daily = false; });
+    save(); render();
   } else if (g.dataset.pick) {
-    const t = S.tasks.find(x => x.id === g.dataset.pick); const key = tab === "week" ? "weekly" : "daily";
+    const [pid, sid] = g.dataset.pick.split("|"); const p = S.tasks.find(x => x.id === pid); if (!p) return;
+    const t = sid ? (p.subs || []).find(x => x.id === sid) : p; if (!t) return;
+    const key = tab === "week" ? "weekly" : "daily";
     t[key] = g.checked;
     if (key === "daily") { if (g.checked) t.dailyAt = Date.now(); }
     if (key === "weekly" && !g.checked) t.daily = false;
