@@ -134,6 +134,15 @@ ul.bl .subl li{border-bottom:0;padding:3px 0;display:list-item}
 dialog.shake{animation:shk .45s ease}
 .bad{border-color:var(--red)!important;box-shadow:0 0 0 2px rgba(122,31,61,.25)}
 .pick.pgh{font-weight:700;color:var(--dark);margin-top:6px}
+.sub b{font-weight:400;font-size:.95rem}
+.subl .mn b{font-weight:400;font-size:.92rem}
+.fold{background:none;border:0;color:var(--cherry);cursor:pointer;font-size:1.1rem;line-height:1;padding:0 4px;transition:transform .2s}
+ul.bl li.hasfold{list-style:none;position:relative}
+ul.bl li.hasfold .fold{position:absolute;right:-24px;top:9px}
+.cnt{color:var(--cherry);font-weight:700;font-size:.85rem;margin-inline-start:8px}
+.pgrow .fold{flex:none}
+@media (hover:hover){.fold:hover{transform:scale(1.25)}}
+.pgrow{display:flex;align-items:center;gap:2px;margin-top:6px}.pgrow .pick{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -372,8 +381,13 @@ function subLine(t, s) {
   return `<div class="sub ${isHot(s) ? "hot" : ""}"><input type="checkbox" data-done="${t.id}|${s.id}" aria-label="סימון כבוצע"><div><b>${esc(s.title)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ""}${s.due ? `<small class="d">📅 ${fmtDue(s.due)}</small>` : ""}</div>${s.mins ? `<span class="tm">${s.mins} דק'</span>` : ""}</div>`;
 }
 const groupRow = t => `<div class="t grp" data-id="${t.id}">${BOW}<div class="gh">${esc(t.title)}</div>${t.subs.map(s => subLine(t, s)).join("")}</div>`;
+const openG = new Set();
+const isOpen = k => openG.has(k);
+const foldBtn = k => `<button class="fold" data-fold="${k}" aria-expanded="${isOpen(k)}" aria-label="פתיחה/סגירה של תתי המשימות">${isOpen(k) ? "▾" : "◂"}</button>`;
+const cnt = n => `<span class="cnt">(${n})</span>`;
+const openSubs = t => (t.subs || []).filter(s => !s.done);
 function subsBlock(t) {
-  const ss = (t.subs || []).filter(s => !s.done);
+  const ss = isOpen("g:" + t.id) ? (t.subs || []).filter(s => !s.done) : [];
   return (ss.length ? `<ul class="subl">${ss.map(s => `<li><div class="li ${isHot(s) ? "hot" : ""} ${s.mins ? "hasm" : ""}"><div class="mn"><b>${esc(s.title)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ""}${s.due ? `<small class="d">📅 ${fmtDue(s.due)}</small>` : ""}</div>${tmBadge(s)}<span class="act"><button class="x" data-esub="${t.id}|${s.id}" aria-label="עריכה">✎</button><button class="x" data-dsub="${t.id}|${s.id}" aria-label="מחיקה">✕</button></span></div></li>`).join("")}</ul>` : "") + `<button class="sbtn" data-addsub="${t.id}">+ תת משימה</button>`;
 }
 function dailyItems() {
@@ -429,7 +443,7 @@ function renderAll() {
   if (!list.length) return `<div class="empty">אין משימות עדיין – לחצו על + להוספה 🌷</div>`;
   const names = [...S.cats, ...new Set(list.map(t => t.cat).filter(c => !S.cats.includes(c)))];
   let h = "";
-  names.forEach(c => { const l = list.filter(t => t.cat === c).sort(byTitle); if (l.length) h += `<div class="cat">${esc(c)}</div><div class="box bw">${BOW}<ul class="bl">` + l.map(t => `<li><div class="li ${isHot(t) ? "hot" : ""} ${t.mins ? "hasm" : ""}"><div class="mn"><b>${esc(t.title)}</b>${t.desc ? `<small>${esc(t.desc)}</small>` : ""}${t.due ? `<small class="d">📅 ${fmtDue(t.due)}</small>` : ""}</div>${tmBadge(t)}<span class="act"><button class="x" data-edit="${t.id}" aria-label="עריכה">✎</button><button class="x" data-del="${t.id}" aria-label="מחיקה">✕</button></span></div>${subsBlock(t)}</li>`).join("") + `</ul></div>`; });
+  names.forEach(c => { const l = list.filter(t => t.cat === c).sort(byTitle); if (l.length) h += `<div class="cat">${esc(c)}</div><div class="box bw">${BOW}<ul class="bl">` + l.map(t => `<li class="${openSubs(t).length ? "hasfold" : ""}"><div class="li ${isHot(t) ? "hot" : ""} ${t.mins ? "hasm" : ""}"><div class="mn">${openSubs(t).length ? foldBtn("g:" + t.id) : ""}<b>${esc(t.title)}</b>${openSubs(t).length ? cnt(openSubs(t).length) : ""}${t.desc ? `<small>${esc(t.desc)}</small>` : ""}${t.due ? `<small class="d">📅 ${fmtDue(t.due)}</small>` : ""}</div>${tmBadge(t)}<span class="act"><button class="x" data-edit="${t.id}" aria-label="עריכה">✎</button><button class="x" data-del="${t.id}" aria-label="מחיקה">✕</button></span></div>${subsBlock(t)}</li>`).join("") + `</ul></div>`; });
   return h;
 }
 function picker(key, label) {
@@ -444,7 +458,7 @@ function picker(key, label) {
       const l = pool.filter(p => p.t.cat === c).sort((a, b) => byTitle(a.t, b.t));
       if (!l.length) return;
       h += `<div class="cat" style="margin:10px 2px 2px">${esc(c)}</div>`;
-      l.forEach(p => { h += p.subs ? `<label class="pick pgh"><input type="checkbox" data-pickp="${p.t.id}" ${p.subs.some(x => x[key]) ? "checked" : ""}>${esc(p.t.title)}</label>` + p.subs.map(s => lab(p.t.id + "|" + s.id, s, true)).join("") : lab(p.t.id, p.t, false); });
+      l.forEach(p => { h += p.subs ? `<div class="pgrow">${foldBtn("p:" + p.t.id)}<label class="pick pgh"><input type="checkbox" data-pickp="${p.t.id}" ${p.subs.some(x => x[key]) ? "checked" : ""}>${esc(p.t.title)}${cnt(p.subs.length)}</label></div>` + (isOpen("p:" + p.t.id) ? p.subs.map(s => lab(p.t.id + "|" + s.id, s, true)).join("") : "") : lab(p.t.id, p.t, false); });
     });
     h += `</div>`;
   }
@@ -492,7 +506,8 @@ function render() {
 // ---------- אירועים ----------
 document.addEventListener("click", e => {
   const g = e.target;
-  if (g.id === "gradesBtn") { page = "grades"; picking = false; render(); window.scrollTo(0, 0); }
+  if (g.dataset.fold) { openG.has(g.dataset.fold) ? openG.delete(g.dataset.fold) : openG.add(g.dataset.fold); render(); }
+  else if (g.id === "gradesBtn") { page = "grades"; picking = false; render(); window.scrollTo(0, 0); }
   else if (g.id === "backBtn") { page = "tasks"; render(); }
   else if (g.dataset.tab) { tab = g.closest("[data-tab]").dataset.tab; picking = false; render(); }
   else if (g.closest("[data-tab]")) { tab = g.closest("[data-tab]").dataset.tab; picking = false; render(); }
@@ -602,6 +617,22 @@ function editCats() {
   document.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { if (confirm("למחוק את הקטגוריה? המשימות שלה יישארו.")) { S.cats.splice(+b.dataset.rc, 1); save(); editCats(); } });
 }
 
+// קיצורי מקלדת: Ctrl+Shift = פריט חדש (משימה או ציון), Enter בחלון פתוח = הוספה/שמירה
+let csArmed = true;
+document.addEventListener("keydown", e => {
+  const dl = ["dlg", "cdlg", "gdlg"].map($).find(d => d && d.open);
+  if (e.ctrlKey && e.shiftKey && (e.key === "Control" || e.key === "Shift") && !e.repeat && csArmed) {
+    csArmed = false;
+    if (!dl) $("plus").click();
+    return;
+  }
+  if (e.key === "Enter" && dl && !e.shiftKey && !e.isComposing) {
+    const tg = e.target.tagName;
+    if (tg === "BUTTON" || (tg === "TEXTAREA" && !e.ctrlKey)) return;
+    e.preventDefault(); $({ dlg: "add", cdlg: "csave", gdlg: "gsave" }[dl.id]).click();
+  }
+});
+document.addEventListener("keyup", e => { if (!e.ctrlKey || !e.shiftKey) csArmed = true; });
 // עדכון כשחוזרים לאפליקציה (יום/שבוע חדש)
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) render(); });
 render();
