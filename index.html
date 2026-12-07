@@ -150,6 +150,7 @@ ul.bl li.future{opacity:.45;filter:grayscale(.6)}
 .menu{position:absolute;left:0;top:50px;z-index:30;background:var(--card);border:1px solid var(--pink);border-radius:14px;padding:6px;min-width:150px;box-shadow:0 8px 20px rgba(185,138,143,.35)}
 .menu button{display:block;width:100%;text-align:right;padding:10px 12px;border:0;background:none;font:inherit;color:var(--dark);border-radius:10px;cursor:pointer}
 @media (hover:hover){.menu button:hover{background:rgba(217,180,180,.3)}}
+.xf{display:block;width:100%;border:0;border-radius:16px;background:transparent;height:calc(100vh - 100px);height:calc(100dvh - 100px)}
 </style>
 </head>
 <body>
@@ -183,9 +184,219 @@ ul.bl li.future{opacity:.45;filter:grayscale(.6)}
 <div class="sync" id="sync"></div>
 </div>
 
+<template id="xtpl"><style>
+:host{--bg:#F6E8E8;--card:#FBF3F3;--pink:#D9B4B4;--dusty:#B98A8F;--dark:#8E5A63;--cherry:#C94A6D;--red:#7A1F3D;--green:#6B7A3A;--green-l:#A3B27A;--text:#A94E68;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.xb{color:var(--text);font:400 16px "Playpen Sans Hebrew",Arial,sans-serif}
+input,select,button,textarea{font-family:inherit}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:1.1rem;font-weight:700;text-align:center;margin:0 auto 14px;width:fit-content;max-width:100%;color:var(--dark);background:rgba(251,243,243,.65);padding:6px 20px;border-radius:14px;backdrop-filter:blur(3px)}
+header{position:relative;padding-inline:54px;min-height:44px;margin-bottom:6px}
+header h1{margin:0 auto}
+.plus{position:absolute;right:0;top:0;border:0;border-radius:50%;width:44px;height:44px;font-size:1.8rem;line-height:1;color:#fff;background:var(--green);cursor:pointer}
+.box,.cell,.t{background:var(--card);border:1px solid var(--pink);border-radius:16px;position:relative}
+.box{padding:20px 14px 14px;margin:16px 0}
+.bow{position:absolute;top:-10px;left:50%;width:46px;height:26px;margin-left:-23px;pointer-events:none;z-index:2}
+.bow svg{width:100%;height:100%;display:block}
+select,input[type=text],input[type=date],input[type=number],textarea{width:100%;font-size:1rem;padding:10px;border:1px solid var(--dusty);border-radius:10px;background:#fff;color:var(--text);margin-bottom:8px}
+.btn{border:0;background:var(--red);color:#fff;font-size:1rem;border-radius:14px;padding:12px 16px;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--dark);border:1px solid var(--dusty)}
+.count{text-align:center;font-weight:700;color:var(--red);font-size:1.15rem;margin:6px 0}
+.bar{height:14px;border-radius:9px;background:#EBC9D1;border:1px solid var(--dusty);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .45s}
+.pct{text-align:center;font-size:.85rem;color:var(--dusty);margin-top:6px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.nav b{color:var(--dark);font-size:1.1rem}
+.nav button{border:1px solid var(--dusty);background:var(--card);color:var(--dark);border-radius:12px;width:44px;height:40px;font-size:1.1rem;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dn{text-align:center;font-size:.78rem;color:var(--dusty);font-weight:700}
+.cell{min-height:74px;padding:4px;cursor:pointer;overflow:hidden;font-size:.7rem;display:flex;flex-direction:column;gap:2px;text-align:right;color:var(--text)}
+.cell.empty{visibility:hidden}.sw{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.sw button{width:30px;height:30px;border-radius:50%;border:2px solid var(--dusty);cursor:pointer;padding:0}.sw button.on{border-color:var(--red);box-shadow:0 0 0 3px #fff inset}.cl{font-size:.8rem;color:var(--dusty);margin-top:10px}.info{background:#fff;border:1px solid var(--pink);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;line-height:1.8;max-height:55vh;overflow:auto;color:var(--text)}
+.cell b{font-size:.95rem;color:var(--dark)}
+.cell .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.cell .pr{margin-top:auto;font-weight:700;color:var(--dusty)}
+.cell.full{background:#E4EBCB;border-color:var(--green-l);color:var(--green)}.cell.full b,.cell.full .pr{color:var(--green)}
+.cell.part{background:#EBC9D1;border-color:var(--dusty);color:var(--red)}.cell.part b,.cell.part .pr{color:var(--red)}
+.cell.today{outline:3px solid var(--cherry);outline-offset:1px}
+.cell.exam{background:var(--red);border-color:var(--red);color:#fff}.cell.exam b,.cell.exam .pr{color:#fff}
+.cat{font-weight:700;color:var(--dark);margin:20px 4px 8px}
+.t{display:flex;gap:12px;align-items:flex-start;padding:12px;margin-bottom:8px;transition:transform .25s,box-shadow .25s,background .25s}
+.t input[type=checkbox]{width:24px;height:24px;accent-color:var(--cherry);flex:none;margin:2px 0 0}
+.t div.m{flex:1;min-width:0}.t b{display:block;overflow-wrap:anywhere}
+.t small{display:block;color:var(--dusty);font-size:.78rem;margin-top:2px}
+.t.done{background:#E4EBCB;border-color:var(--green-l);color:var(--green)}.t.done b{text-decoration:line-through;text-decoration-color:var(--green-l)}.t.done small{color:var(--green)}
+.t.hot{background:var(--red);border-color:var(--red);color:#fff}.t.hot small{color:#EBC9D1}
+.t.hot.done{background:#E4EBCB;border-color:var(--green-l);color:var(--green)}
+.x{background:none;border:0;color:var(--dusty);font-size:1.05rem;cursor:pointer;padding:0 3px}.t.hot .x{color:#EBC9D1}
+.sum{border-radius:16px;padding:14px;margin-top:16px}
+.sum.ok{background:#E4EBCB;color:var(--green);border:1px solid var(--green-l)}
+.sum.left{background:#EBC9D1;color:var(--red);border:1px solid var(--dusty)}
+.sum h3{margin:0 0 6px;font-size:1rem}.sum p{margin:0}
+.empty-s{text-align:center;color:var(--dusty);padding:26px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.ti{font-weight:700;font-size:1.05rem;color:var(--dark)}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--text);width:min(92vw,420px);padding:18px}
+dialog::backdrop{background:rgba(74,42,49,.4)}
+dialog label{display:block;font-size:.85rem;margin:8px 0 3px;color:var(--dark)}
+.btns{display:flex;gap:8px;margin-top:12px}.btns button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;cursor:pointer}
+.okb{background:var(--dark);color:#fff}.nob{background:var(--pink);color:var(--text)}
+.help{font-size:.78rem;color:var(--dusty);white-space:pre-wrap;direction:rtl;margin:0 0 6px}
+@media (hover:hover){.t:hover,.box:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(185,138,143,.35)}.cell:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(185,138,143,.35)}.btn:hover{transform:scale(1.04)}.plus:hover{transform:rotate(90deg)}}
+.cell,.btn,.plus{transition:transform .25s,box-shadow .25s}
+@media (max-width:480px){.cell{min-height:60px;font-size:.62rem}.cell .tt{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><div class="xb"><div class="wrap" id="app"></div></div><dialog id="dlg"></dialog></template>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+function initExam(root,bridge){
+
+const BOW='<span class="bow"><svg viewBox="0 0 60 34"><defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="59" y2="0"><stop offset="0" stop-color="#E27F8B"/><stop offset=".55" stop-color="#EFA3A6"/><stop offset="1" stop-color="#F7C9C0"/></linearGradient></defs><g fill="none" stroke="url(#bg)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 12C22 7 12 3 7 7c-5 5-1 13 6 13 7 0 13-5 17-8z"/><path d="M30 12C36 6 46 2 53 5c6 4 2 11-6 12-7 1-13-2-17-5z"/><path d="M30 12C29 20 24 27 14 31.5"/><path d="M30 12C33 20 40 24 48 22c4-1 8-3 11-2"/></g><circle cx="30" cy="12" r="2.3" fill="#E27F8B"/></svg></span>';
+const CATS=['שינון הגדרות ומשפטים','רעיונות הוכחה וטכניקות','מוקשים וטעויות נפוצות','תרגול ומבחני עבר'];
+const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const COLORS=['#EBC9D1','#F6D5D8','#F7C9C0','#F0BFCB','#E8D0DC','#F9DDD2','#EEC3C3'];
+const col=(e,k)=>{const D=e.days[k];return COLORS[D&&D.color!=null?D.color:parse(k).getDay()]};
+const $=s=>root.querySelector(s),dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0'),key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+let S={exams:[],cur:null},view={p:'home',m:null,d:null};
+{let loc=null;try{const r=localStorage.getItem('examPlanner1');if(r)loc=JSON.parse(r)}catch(e){}
+ const cl=bridge.get();let dirty=false;
+ if(cl&&Array.isArray(cl.exams)){S=cl;if(loc&&Array.isArray(loc.exams)){const ids=new Set(S.exams.map(x=>x.id)),extra=loc.exams.filter(x=>!ids.has(x.id));if(extra.length){S.exams=[...S.exams,...extra];dirty=true}}}
+ else if(loc&&Array.isArray(loc.exams)){S=loc;dirty=true}
+ if(!S.cur||!S.exams.some(x=>x.id===S.cur))S.cur=S.exams[0]?.id;
+ if(dirty)setTimeout(()=>bridge.set(S),0)}
+function save(){try{localStorage.setItem('examPlanner1',JSON.stringify(S))}catch(e){}bridge.set(S)}
+function reload(){const cl=bridge.get();if(cl&&Array.isArray(cl.exams)){S=cl;if(!S.exams.some(x=>x.id===S.cur))S.cur=S.exams[0]?.id;render()}}
+const ex=()=>S.exams.find(e=>e.id===S.cur)||S.exams[0];
+const day=(e,k,mk)=>{if(!e.days[k]&&mk)e.days[k]={title:'',tasks:[]};return e.days[k]};
+function stats(e){let a=0,b=0;for(const k in e.days)for(const t of e.days[k].tasks){a++;if(t.done)b++}return[b,a]}
+function daysLeft(e){const t=new Date();t.setHours(0,0,0,0);return Math.round((parse(e.date)-t)/864e5)}
+function render(){const e=ex();$('#app').innerHTML=(!e?welcome():view.p==='home'?home(e):dayPage(e))+(S.exams.length?'<div style="text-align:center;margin-top:26px"><button class="btn ghost" data-a="wipe">'+(view.p==='day'?'מחיקת נתוני היום':'מחיקת כל הנתונים')+'</button></div>':'');bind()}
+function welcome(){return `<header><h1>יומן ההכנה למבחן</h1><button class="plus" data-a="addExam" aria-label="מבחן חדש">+</button></header><div class="box">${BOW}<div class="empty-s">🫧<br>עוד אין מבחנים. לחצי על הפלוס הירוק כדי להתחיל, ויחד נסדר הכול יפה 🌱</div></div>`}
+function home(e){
+ const[d,t]=stats(e),p=t?Math.round(d/t*100):0,L=daysLeft(e);
+ if(!view.m){const b=new Date();view.m=new Date(b.getFullYear(),b.getMonth(),1)}
+ const y=view.m.getFullYear(),m=view.m.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),today=key(new Date());
+ let cells='';for(let i=0;i<first;i++)cells+='<div class="cell empty"></div>';
+ for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),D=e.days[k],tk=D?D.tasks:[],dn=tk.filter(x=>x.done).length;
+  const cl=(k===e.date?' exam':tk.length&&dn===tk.length?' full':tk.length?' part':'')+(k===today?' today':'');
+  cells+=`<button class="cell${cl}" ${cl.includes('part')?`style="background:${col(e,k)}"`:''} data-a="open" data-k="${k}"><b>${i}${k===e.date?' 🎯':''}</b>${D&&D.title?`<span class="tt">${esc(D.title)}</span>`:''}${tk.length?`<span class="pr">${dn}/${tk.length}${dn===tk.length?' ✓':''}</span>`:''}</button>`}
+ return `<header><h1>יומן ההכנה למבחן</h1><button class="plus" data-a="addExam" aria-label="מבחן חדש">+</button></header>
+ <div class="box">${BOW}<select id="sel" aria-label="בחירת מבחן">${S.exams.map(x=>`<option value="${x.id}"${x.id===e.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <div class="ti" style="text-align:center">${esc(e.name)}</div>
+ <div class="count">${L>0?`נשארו ${L} ימים למבחן`:L===0?'היום המבחן! את מוכנה לזה 🌷':'המבחן כבר מאחורייך 🎉'}</div>
+ <div class="bar"><i style="width:${p}%"></i></div><div class="pct">הושלמו ${d} מתוך ${t} משימות (${p}%)</div>
+ <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="import">ייבוא תוכנית</button><button class="btn ghost" data-a="editExam">עריכת מבחן</button></div></div>
+ <div class="box">${BOW}<div class="nav"><button data-a="mon" data-n="-1" aria-label="חודש קודם">›</button><b>${MN[m]} ${y}</b><button data-a="mon" data-n="1" aria-label="חודש הבא">‹</button></div>
+ <div class="grid">${DN.map(x=>`<div class="dn">${x}</div>`).join('')}${cells}</div></div>
+ <div class="box">${BOW}<div class="ti" style="text-align:center">רוצה שמודל AI יבנה לך תוכנית? ✨</div><p class="help" style="text-align:center;margin:8px 0 10px">מעתיקים את הפרומפט, ממלאים בו את הפרטים בצ׳אט עם מודל AI, ומדביקים את התשובה ב"ייבוא תוכנית".</p><button class="btn" style="width:100%" data-a="prompt">העתקת פרומפט ל-AI</button></div>`}
+function dayPage(e){
+ const k=view.d,D=day(e,k,false)||{title:'',tasks:[]},dt=parse(k),tk=D.tasks;
+ const cats=[...new Set([...CATS,...tk.map(t=>t.cat)])].filter(c=>tk.some(t=>t.cat===c));
+ const dn=tk.filter(t=>t.done).length,rest=tk.filter(t=>!t.done);
+ const pk=o=>key(new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+o));
+ const sum=!tk.length?'':rest.length?`<div class="sum left"><h3>נשאר עוד קצת ✨</h3><p>${dn?`כבר סיימת ${dn} משימות, כל הכבוד! `:''}נשארו ${rest.length}${rest.some(t=>t.min)?` (בערך ${rest.reduce((s,t)=>s+(+t.min||0),0)} דק׳)`:''}. צעד אחרי צעד, את בדרך הנכונה 🌱</p></div>`:`<div class="sum ok"><h3>יום מושלם! 🎉</h3><p>סיימת את כל ${tk.length} המשימות של היום. מגיע לך לנוח ולחייך ☀️</p></div>`;
+ return `<header><h1>${dt.getDate()} ב${MN[dt.getMonth()]} ${dt.getFullYear()}</h1><button class="plus" data-a="addTask" aria-label="משימה חדשה">+</button></header>
+ <div class="nav"><button data-a="open" data-k="${pk(1)}" aria-label="יום הבא" style="order:3">‹</button><button class="btn ghost" data-a="home" style="order:2">חזרה ללוח</button><button data-a="open" data-k="${pk(-1)}" aria-label="יום קודם" style="order:1">›</button></div>
+ <div class="box">${BOW}<input type="text" id="ttl" placeholder="נושא הלמידה של היום" value="${esc(D.title)}" style="margin:0"><div class="cl">צבע היום</div><div class="sw">${COLORS.map((c,i)=>`<button style="background:${c}" class="${i===(D.color??dt.getDay())?'on':''}" data-a="color" data-c="${i}" aria-label="צבע ${i+1}"></button>`).join('')}</div>${k===e.date?'<div class="count">🎯 זה יום המבחן! בהצלחה, את מוכנה</div>':''}</div>
+ ${tk.length?cats.map(c=>`<div class="cat">${esc(c)}</div>${tk.filter(t=>t.cat===c).map(t=>`<div class="t${t.done?' done':''}${t.hot?' hot':''}">${BOW}<input type="checkbox" data-a="chk" data-i="${t.id}"${t.done?' checked':''} aria-label="סימון משימה"><div class="m" data-a="info" data-i="${t.id}" style="cursor:pointer"><b>${t.hot?'⭐ ':''}${esc(t.t)}${t.desc?' <span style="opacity:.6">ⓘ</span>':''}</b></div><button class="x" data-a="editTask" data-i="${t.id}" aria-label="עריכה">✎</button><button class="x" data-a="delTask" data-i="${t.id}" aria-label="מחיקה">✕</button></div>`).join('')}`).join(''):`<div class="box">${BOW}<div class="empty-s">🫧<br>עוד אין משימות ליום הזה. לחצי על הפלוס כדי להוסיף</div></div>`}${sum}`}
+function bind(){
+ const s=$('#sel');if(s)s.onchange=()=>{S.cur=s.value;save();render()};
+ const t=$('#ttl');if(t)t.oninput=()=>{day(ex(),view.d,true).title=t.value;save()};
+}
+root.addEventListener('click',ev=>{
+ const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,e=ex();
+ if(a==='chk'){const t=day(e,view.d,true).tasks.find(x=>x.id===el.dataset.i);t.done=el.checked;save();render()}
+ else if(a==='open'){view.p='day';view.d=el.dataset.k;scrollTo(0,0);render()}
+ else if(a==='home'){view.p='home';view.m=null;const d=parse(view.d);view.m=new Date(d.getFullYear(),d.getMonth(),1);render()}
+ else if(a==='mon'){view.m=new Date(view.m.getFullYear(),view.m.getMonth()+ +el.dataset.n,1);render()}
+ else if(a==='addExam')examDlg();else if(a==='editExam')examDlg(e);
+ else if(a==='addTask')taskDlg();else if(a==='editTask')taskDlg(day(e,view.d).tasks.find(x=>x.id===el.dataset.i));
+ else if(a==='delTask'){const D=day(e,view.d);D.tasks=D.tasks.filter(x=>x.id!==el.dataset.i);save();render()}
+ else if(a==='import')impDlg();
+ else if(a==='color'){day(e,view.d,true).color=+el.dataset.c;save();render()}
+ else if(a==='prompt')copyPrompt(el);
+ else if(a==='info')infoDlg(day(e,view.d).tasks.find(x=>x.id===el.dataset.i));
+ else if(a==='wipe')wipeDlg();
+});
+function open(html,ok){dlg.innerHTML=html+'<div class="btns"><button class="nob" value="x">ביטול</button><button class="okb" id="ok">שמירה</button></div>';dlg.querySelector('.nob').onclick=()=>dlg.close();dlg.querySelector('#ok').onclick=()=>{if(ok()!==false)dlg.close()};dlg.showModal()}
+function examDlg(e){
+ open(`<label>שם המבחן</label><input type="text" id="n" value="${esc(e?.name)}"><label>תאריך המבחן</label><input type="date" id="d" value="${e?.date||''}">${e?'<label><input type="checkbox" id="del" style="accent-color:#C94A6D;width:18px;height:18px;vertical-align:middle"> מחיקת המבחן הזה</label>':''}`,()=>{
+  if(e&&$('#del').checked){S.exams=S.exams.filter(x=>x.id!==e.id);S.cur=S.exams[0]?.id;view={p:'home',m:null,d:null};save();render();return}
+  const n=$('#n').value.trim(),d=$('#d').value;if(!n||!d){$('#n').focus();return false}
+  if(e){e.name=n;e.date=d}else{const x={id:uid(),name:n,date:d,days:{}};S.exams.push(x);S.cur=x.id}
+  view.m=null;save();render()})}
+function taskDlg(t){
+ const cs=[...new Set([...CATS,t?.cat].filter(Boolean))];
+ open(`<label>המשימה</label><input type="text" id="t" value="${esc(t?.t)}"><label>קטגוריה</label><input type="text" id="c" list="cl" value="${esc(t?.cat||CATS[0])}"><datalist id="cl">${cs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><label>תיאור מפורט (מה בדיוק צריך לעשות)</label><textarea id="s" rows="5">${esc(t?.desc)}</textarea><label>זמן משוער בדקות</label><input type="number" id="m" min="0" value="${esc(t?.min)}"><label><input type="checkbox" id="h"${t?.hot?' checked':''} style="accent-color:#C94A6D;width:18px;height:18px;vertical-align:middle"> חשוב במיוחד ⭐</label>`,()=>{
+  const x=$('#t').value.trim();if(!x){$('#t').focus();return false}
+  const D=day(ex(),view.d,true),o={t:x,cat:$('#c').value.trim()||'כללי',desc:$('#s').value.trim(),min:$('#m').value,hot:$('#h').checked};
+  if(t)Object.assign(t,o);else D.tasks.push({id:uid(),done:false,...o});save();render()})}
+function impDlg(){
+ open(`<div class="ti">ייבוא תוכנית שלמה 🌷</div><p class="help"># 2026-12-20 גבולות
+שינון הגדרות ומשפטים: הגדרת גבול | 15
+!רעיונות הוכחה וטכניקות: הוכחת הסנדוויץ׳ | 40
+תרגול ומבחני עבר: מבחן 2022 | 90
+
+שורה שמתחילה ב-# פותחת יום חדש (תאריך ואז נושא). משימה היא "קטגוריה: משימה | דקות | תיאור" (דקות ותיאור מפורט לא חובה, והתיאור נפתח בלחיצה על המשימה, ואם יש רק תיאור משאירים את הדקות ריקות: משימה | | תיאור). ! בהתחלה מסמן משימה חשובה. אפשר גם בלי קטגוריה.</p><textarea id="im" rows="9" placeholder="הדביקי כאן את התוכנית"></textarea>`,()=>{
+  const e=ex();let D=null,n=0;
+  for(let ln of $('#im').value.split('\n')){ln=ln.trim();if(!ln)continue;
+   if(ln[0]==='#'){const m=ln.slice(1).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*(.*)$/)||ln.slice(1).trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})\s*(.*)$/)&&(r=>[r[0],r[3],r[2],r[1],r[4]])(ln.slice(1).trim().match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})\s*(.*)$/));
+    if(m){D=day(e,m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),true);if(m[4])D.title=m[4]}else D=null;continue}
+   if(!D)continue;const hot=ln[0]==='!';if(hot)ln=ln.slice(1).trim();
+   const[main,min,desc]=ln.split('|').map(s=>s.trim());let cat='כללי',t=main;const i=main.indexOf(':');if(i>0){cat=main.slice(0,i).trim();t=main.slice(i+1).trim()}
+   if(t){D.tasks.push({id:uid(),done:false,t,cat,desc:desc||'',min:min||'',hot});n++}}
+  if(!n){$('#im').placeholder='לא נמצאו משימות, בדקי את הפורמט למעלה 🌷';return false}save();render()})}
+const PROMPT=`את/ה מורה פרטי/ת חם/ה ומנוסה. בני לי תוכנית הכנה יומית למבחן, בעברית, בפורמט טקסט מדויק שאוכל להדביק ישירות באתר המעקב שלי.
+
+אל תשאל/י אותי שאלות. את/ה כבר מכיר/ה את המבחן, את החומר ואת הרמה שלי, ואם חסר פרט תבחר/י הנחה סבירה ותמשיך/י. כל מה שחסר לך הוא רק הפורמט שהאתר מזהה, והוא מופיע כאן:
+
+הפורמט, בדיוק כך:
+# 2026-12-20 נושא היום
+שינון הגדרות ומשפטים: הגדרת גבול של סדרה | 15 | לכתוב את ההגדרה בקול ובכתב מהזיכרון, לזהות מה כל סימן בה אומר (אפסילון, N, אי-השוויון), ולבדוק מול הסיכום. לחזור על זה עד שאפשר לומר אותה בלי להסס.
+!רעיונות הוכחה וטכניקות: הוכחת משפט הסנדוויץ׳ | 40 | לנסות להוכיח בלי להסתכל: לבחור אפסילון, למצוא N משותף לשתי הסדרות, ולהסיק את אי-השוויון. אחרי זה להשוות לספר ולסמן איפה נתקעתי.
+מוקשים וטעויות נפוצות: בלבול בין מקסימום לסופרמום | | לרשום שלוש דוגמאות שבהן הם שונים, ולהסביר במילים שלי למה אי אפשר להחליף ביניהם. לבדוק שוב את תנאי הקצה.
+תרגול ומבחני עבר: מבחן 2022 שאלות 1-3 | 90
+
+כללים:
+- כל יום נפתח בשורה שמתחילה ב-# ואחריה תאריך בצורה YYYY-MM-DD ואז נושא היום.
+- כל משימה בשורה נפרדת בצורה: קטגוריה: כותרת קצרה | דקות | תיאור מפורט. אם יש תיאור בלי דקות משאירים ריק בין הקווים.
+- הכותרת קצרה (כמה מילים), והיא כל מה שרואים ברשימה. התיאור נפתח רק בלחיצה על המשימה, ולכן הוא החלק החשוב: 3 עד 5 משפטים בשורה אחת שמסבירים בדיוק מה לעשות, באיזה סדר, על מה לשים לב ואיך יודעים שסיימנו. אסור לרדת שורה בתוך תיאור ואסור להשתמש בתו | בתוכו.
+- הקטגוריות המועדפות: שינון הגדרות ומשפטים / רעיונות הוכחה וטכניקות / מוקשים וטעויות נפוצות / תרגול ומבחני עבר. מותר להוסיף קטגוריה אחרת לפי הצורך.
+- ! בתחילת שורה מסמן משימה קריטית.
+- 3 עד 6 משימות ביום, ובסך הכול שעות שמתאימות לזמן שאמרתי.
+- לשלב חזרות על חומר קודם, ובימים האחרונים סימולציות של מבחן מלא.
+- היום שלפני המבחן קל: חזרה על מוקשים ומנוחה. היום האחרון בתוכנית הוא תאריך המבחן.
+
+החזר/י רק את הטקסט של התוכנית בתוך בלוק קוד אחד, בלי הסברים לפני או אחרי.`;
+function wipeDlg(){
+ const one=view.p==='day',k=view.d,dt=one?parse(k):null;
+ dlg.innerHTML=one
+  ?`<div class="ti">למחוק את נתוני היום הזה? 🫧</div><p class="help" style="margin-top:10px">המשימות, הנושא, הצבע וסימוני הווי של ${dt.getDate()} ב${MN[dt.getMonth()]} ${dt.getFullYear()} יימחקו לצמיתות, ולא אפשר לשחזר אותם. שאר הימים לא יושפעו.</p><div class="btns"><button class="nob" id="w1">ביטול</button><button class="okb" id="w2" style="background:var(--red)">כן, למחוק את היום</button></div>`
+  :'<div class="ti">למחוק את כל הנתונים? 🫧</div><p class="help" style="margin-top:10px">כל המשימות, הנושאים, הצבעים וסימוני הווי בכל הימים יימחקו לצמיתות, ולא אפשר לשחזר אותם. המבחנים ותאריכיהם יישארו.</p><div class="btns"><button class="nob" id="w1">ביטול</button><button class="okb" id="w2" style="background:var(--red)">כן, למחוק הכל</button></div>';
+ $('#w1').onclick=()=>dlg.close();
+ $('#w2').onclick=()=>{if(one){const e=ex();if(e)delete e.days[k]}else{S.exams.forEach(x=>x.days={});view={p:'home',m:null,d:null}}save();dlg.close();scrollTo(0,0);render()};
+ dlg.showModal()}
+function infoDlg(t){if(!t)return;dlg.innerHTML=`<div class="ti">${t.hot?'⭐ ':''}${esc(t.t)}</div><div class="cl" style="margin-top:4px">${esc(t.cat)}${t.min?' · ⏱ '+esc(t.min)+' דק׳':''}</div><div class="info">${t.desc?esc(t.desc):'עוד אין תיאור למשימה הזו. אפשר להוסיף תיאור דרך העריכה 🌷'}</div><div class="btns"><button class="nob" id="c2">סגירה</button><button class="okb" id="e2">עריכה</button></div>`;$('#c2').onclick=()=>dlg.close();$('#e2').onclick=()=>{dlg.close();taskDlg(t)};dlg.showModal()}
+function copyPrompt(b){const ok=()=>{b.textContent='הועתק ✓ עכשיו להדביק בצ׳אט עם ה-AI';setTimeout(()=>b.textContent='העתקת פרומפט ל-AI',2500)};
+ const fb=()=>{open('<div class="ti">הפרומפט (אפשר להעתיק מכאן)</div><textarea id="pr" rows="12" readonly></textarea>',()=>true);const t=$('#pr');t.value=PROMPT;t.select()};
+ try{navigator.clipboard.writeText(PROMPT).then(ok,fb)}catch(e){fb()}}
+render();
+return {render,reload};
+}
+let xhost = null, xapi = null, xtimer = null;
+const xbridge = { get: () => S.exam || null, set: o => { S.exam = o; clearTimeout(xtimer); xtimer = setTimeout(() => { xtimer = null; save(); }, 500); } };
+function xflush() { if (xtimer) { clearTimeout(xtimer); xtimer = null; save(); } }
+document.addEventListener("visibilitychange", () => { if (document.hidden) xflush(); });
+window.addEventListener("pagehide", xflush);
+function mountExam() {
+  if (!xhost) { xhost = document.createElement("div"); const root = xhost.attachShadow({ mode: "open" }); root.appendChild(document.getElementById("xtpl").content.cloneNode(true)); xapi = initExam(root, xbridge); }
+  $("view").innerHTML = ""; $("view").appendChild(xhost); xapi.render();
+}
 // ===== הדביקו כאן את הגדרות Firebase שלכם (ראו מדריך). אם ריק – האתר עובד עם שמירה מקומית בלבד =====
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDWUSJ7lQEEX5zOTgBqcBAq7zrekigugvg",
@@ -243,7 +454,7 @@ if (FIREBASE_CONFIG.projectId && window.firebase) {
       // הענן ריק או נמחק, אבל יש עותק מקומי בדפדפן – משחזרים אותו לענן
       if (cloudCount === 0 && S.tasks && S.tasks.length > 0 && !(cloud && Array.isArray(cloud.courses) && cloud.courses.length)) { ref.set(S); $("sync").textContent = "שוחזר לענן מהעותק המקומי ☁️"; render(); return; }
     }
-    if (cloud && Array.isArray(cloud.tasks)) { S = cloud; ensure(); if (!Array.isArray(S.cats)) S.cats = ["כללי"]; saveLocal(); render(); }
+    if (cloud && Array.isArray(cloud.tasks)) { const keepExam = S.exam; S = cloud; ensure(); if (!S.exam && keepExam) { S.exam = keepExam; ref.set(JSON.parse(JSON.stringify(S))); } if (!Array.isArray(S.cats)) S.cats = ["כללי"]; saveLocal(); render(); if (xapi) xapi.reload(); }
     else if (!cloud) ref.set(S);
     $("sync").textContent = "מחובר לענן ☁️";
   }, () => $("sync").textContent = "אין חיבור לענן – עובד מקומית");
@@ -500,10 +711,11 @@ function render() {
   $("hi").textContent = "המטלות שלי · " + d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
   const g = page !== "tasks";
   $("plus").style.display = page === "exam" ? "none" : ""; $("gradesBtn").style.display = g ? "none" : ""; $("hi").style.display = g ? "none" : ""; $("backBtn").style.display = g ? "" : "none";
-  $("tabs").style.display = $("foot").style.display = g ? "none" : "";
+  $("tabs").style.display = $("foot").style.display = g ? "none" : ""; $("sync").style.display = page === "exam" ? "none" : "";
   if (g) {
     $("hi").textContent = "ציונים";
-    $("view").innerHTML = page === "grades" ? renderGrades() : `<h1 class="ptitle">הכנה למבחן</h1><div class="empty">העמוד בבנייה 🫧</div>`;
+    if (page === "exam") { if (!xhost || !$("view").contains(xhost)) mountExam(); }
+    else $("view").innerHTML = renderGrades();
     return;
   }
   const o = open();
